@@ -1,0 +1,1259 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>しゃべれ！臓物の森</title>
+<meta name="description" content="声をなくした可愛い臓物たちの言いたいことを当てて、森に言葉を取り戻す平和な会話アドベンチャー。">
+<style>
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body {
+    margin: 0; min-height: 100%; overscroll-behavior: none;
+    font-family: "Hiragino Maru Gothic ProN", "Hiragino Sans", "Yu Gothic", "Noto Sans JP", sans-serif;
+    background:
+      radial-gradient(circle at 15% 10%, rgba(255,255,190,.55), transparent 28rem),
+      radial-gradient(circle at 88% 18%, rgba(146,230,181,.5), transparent 30rem),
+      linear-gradient(160deg, #dff6c9 0%, #a9dfba 48%, #79c99a 100%);
+    color: #263d2d;
+  }
+  body { touch-action: none; }
+  button { font: inherit; }
+  #app {
+    width: min(1180px, 100vw); min-height: 100dvh; margin: 0 auto;
+    padding: max(10px, env(safe-area-inset-top)) 12px max(12px, env(safe-area-inset-bottom));
+    display: flex; flex-direction: column; gap: 9px;
+  }
+  header {
+    display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    padding: 8px 12px; border: 3px solid rgba(38,77,48,.75); border-radius: 18px;
+    background: rgba(255,255,244,.88); box-shadow: 0 5px 0 rgba(38,77,48,.22);
+  }
+  h1 { margin: 0; font-size: clamp(21px, 4vw, 38px); letter-spacing: .04em; line-height: 1.1; }
+  h1 .pink { color: #d94f70; }
+  .sub { margin-top: 2px; font-size: clamp(11px, 2vw, 14px); font-weight: 700; color: #52705a; }
+  .hud { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
+  .progressBox {
+    min-width: 158px; padding: 6px 10px; border: 2px solid #477354; border-radius: 999px;
+    background: #fff; font-weight: 900; text-align: center;
+  }
+  .bar { height: 8px; margin-top: 4px; overflow: hidden; border-radius: 99px; background: #dcebd7; }
+  #progressBar { width: 0%; height: 100%; border-radius: inherit; background: linear-gradient(90deg,#ff7d9c,#ffb84d,#58c47c); transition: width .35s ease; }
+  .iconBtn, .mainBtn, .subBtn, .choiceBtn {
+    border: 3px solid #315c3d; border-radius: 999px; cursor: pointer; font-weight: 900;
+    box-shadow: 0 4px 0 rgba(38,77,48,.35); transition: transform .08s ease, filter .15s ease;
+  }
+  .iconBtn { padding: 8px 12px; background: #fff8dc; color: #315c3d; }
+  .mainBtn { padding: 13px 28px; background: linear-gradient(#ff9db2,#f45d7e); color: white; font-size: clamp(18px,3vw,24px); }
+  .subBtn { padding: 10px 18px; background: #fff; color: #315c3d; }
+  button:hover { filter: brightness(1.04); }
+  button:active { transform: translateY(3px); box-shadow: 0 1px 0 rgba(38,77,48,.35); }
+  #stage {
+    position: relative; flex: 1; min-height: 430px; overflow: hidden;
+    border: 4px solid #315c3d; border-radius: 24px; background: #9edb9e;
+    box-shadow: 0 10px 0 rgba(38,77,48,.22), 0 22px 45px rgba(38,77,48,.22);
+  }
+  #gameCanvas { display: block; width: 100%; height: 100%; min-height: 430px; image-rendering: pixelated; }
+  #minimap {
+    position: absolute; top: 12px; right: 12px; width: 150px; height: 94px;
+    border: 3px solid rgba(255,255,255,.9); border-radius: 14px;
+    background: rgba(232,248,218,.86); box-shadow: 0 4px 14px rgba(38,77,48,.25);
+    pointer-events: none;
+  }
+  #prompt {
+    position: absolute; left: 50%; bottom: 18px; transform: translateX(-50%);
+    max-width: calc(100% - 190px); padding: 8px 16px; border: 3px solid #315c3d; border-radius: 999px;
+    background: rgba(255,255,244,.94); font-weight: 900; text-align: center; pointer-events: none;
+    box-shadow: 0 4px 0 rgba(38,77,48,.28); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .hidden { display: none !important; }
+  .overlay {
+    position: absolute; inset: 0; z-index: 5; display: grid; place-items: center; padding: 18px;
+    background: linear-gradient(rgba(36,83,52,.16), rgba(36,83,52,.34));
+  }
+  .card {
+    width: min(720px, 96%); max-height: 94%; overflow: auto; text-align: center;
+    padding: clamp(18px,4vw,36px); border: 4px solid #315c3d; border-radius: 30px;
+    background: rgba(255,255,244,.96); box-shadow: 0 10px 0 rgba(38,77,48,.28);
+  }
+  .card h2 { margin: 0 0 8px; font-size: clamp(34px,7vw,64px); line-height: 1.08; }
+  .card h2 .pink { color: #d94f70; }
+  .card p { margin: 10px auto; max-width: 590px; font-size: clamp(15px,2.5vw,19px); line-height: 1.75; font-weight: 700; }
+  .howto {
+    display: grid; grid-template-columns: repeat(3,1fr); gap: 9px; margin: 18px 0;
+  }
+  .howto div { padding: 12px 8px; border: 2px dashed #7db58a; border-radius: 18px; background: #f2fbdf; font-weight: 800; line-height: 1.5; }
+  .buttonRow { display: flex; justify-content: center; gap: 10px; flex-wrap: wrap; margin-top: 18px; }
+  #dialogue {
+    position: absolute; z-index: 4; left: 14px; right: 14px; bottom: 14px;
+    padding: 14px 16px 12px; border: 4px solid #315c3d; border-radius: 24px;
+    background: rgba(255,255,244,.97); box-shadow: 0 7px 0 rgba(38,77,48,.28);
+  }
+  #dialogueName {
+    display: inline-block; margin: -27px 0 5px; padding: 5px 15px; border: 3px solid #315c3d; border-radius: 999px;
+    background: #ffd9e2; font-weight: 900; font-size: 18px;
+  }
+  #dialogueText { min-height: 58px; white-space: pre-line; font-size: clamp(16px,2.6vw,21px); line-height: 1.65; font-weight: 750; }
+  #choices { display: grid; grid-template-columns: repeat(3,1fr); gap: 9px; margin-top: 10px; }
+  .choiceBtn { padding: 11px 10px; background: #eaf8d8; color: #274832; line-height: 1.35; }
+  .choiceBtn.selected { background: #ffe08a; outline: 3px solid rgba(217,79,112,.45); }
+  .choiceBtn.correct { background: #a9e6a1; }
+  .choiceBtn.wrong { background: #ffd2d2; }
+  .dialogueActions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 10px; }
+  #nextBtn, #closeBtn { padding: 8px 18px; }
+  #toast {
+    position: absolute; z-index: 6; left: 50%; top: 18px; transform: translate(-50%,-12px);
+    padding: 9px 18px; border: 3px solid #315c3d; border-radius: 999px; background: #fff8dc;
+    font-weight: 900; opacity: 0; pointer-events: none; transition: .25s ease;
+  }
+  #toast.show { opacity: 1; transform: translate(-50%,0); }
+  #touchControls {
+    position: absolute; z-index: 3; inset: auto 14px 14px 14px; display: none;
+    justify-content: space-between; align-items: flex-end; pointer-events: none;
+  }
+  #joyBase {
+    position: relative; width: 118px; height: 118px; border: 3px solid rgba(49,92,61,.75); border-radius: 50%;
+    background: rgba(255,255,255,.34); pointer-events: auto; touch-action: none;
+  }
+  #joyKnob {
+    position: absolute; left: 50%; top: 50%; width: 52px; height: 52px; border: 3px solid #315c3d; border-radius: 50%;
+    background: rgba(255,255,244,.92); transform: translate(-50%,-50%); box-shadow: 0 4px 0 rgba(38,77,48,.28);
+  }
+  #talkBtn {
+    width: 92px; height: 92px; border: 4px solid #315c3d; border-radius: 50%;
+    background: radial-gradient(circle at 35% 28%, #ffc1cf, #f45d7e 68%); color: white;
+    font-size: 19px; font-weight: 900; pointer-events: auto; box-shadow: 0 6px 0 rgba(38,77,48,.32);
+  }
+  #endingCanvas { display: block; width: min(650px,100%); height: auto; margin: 8px auto 2px; }
+  footer { text-align: center; font-size: 13px; font-weight: 700; color: #42634b; }
+  @media (pointer: coarse), (max-width: 760px) {
+    #touchControls { display: flex; }
+    #prompt { bottom: 142px; max-width: calc(100% - 24px); }
+    #dialogue { bottom: 12px; }
+    #minimap { width: 104px; height: 65px; }
+  }
+  @media (max-width: 680px) {
+    #app { padding-left: 7px; padding-right: 7px; }
+    header { align-items: flex-start; }
+    .progressBox { min-width: 126px; }
+    #stage, #gameCanvas { min-height: 520px; }
+    .howto { grid-template-columns: 1fr; }
+    #choices { grid-template-columns: 1fr; }
+    #dialogueText { min-height: 50px; }
+    footer { display: none; }
+  }
+  @media (max-height: 620px) and (orientation: landscape) {
+    header { padding: 5px 10px; }
+    h1 { font-size: 24px; }
+    .sub, footer { display: none; }
+    #stage, #gameCanvas { min-height: 360px; }
+    #dialogueText { min-height: 42px; }
+  }
+</style>
+</head>
+<body>
+<div id="app">
+  <header>
+    <div>
+      <h1>しゃべれ！<span class="pink">臓物の森</span></h1>
+      <div class="sub">言いたいことを当てて、みんなに声を取り戻そう</div>
+    </div>
+    <div class="hud">
+      <div class="progressBox">
+        <span id="progressText">声を取り戻した臓物 0 / 19</span>
+        <div class="bar"><div id="progressBar"></div></div>
+      </div>
+      <button class="iconBtn" id="soundBtn" type="button">♪ 音 ON</button>
+      <button class="iconBtn" id="helpBtn" type="button">？ あそびかた</button>
+    </div>
+  </header>
+
+  <main id="stage">
+    <canvas id="gameCanvas" width="960" height="600" aria-label="臓物の森のゲーム画面"></canvas>
+    <canvas id="minimap" width="300" height="188" aria-hidden="true"></canvas>
+    <div id="toast"></div>
+    <div id="prompt" class="hidden"></div>
+
+    <section id="dialogue" class="hidden" aria-live="polite">
+      <div id="dialogueName">うつろ</div>
+      <div id="dialogueText"></div>
+      <div id="choices"></div>
+      <div class="dialogueActions">
+        <button class="subBtn hidden" id="closeBtn" type="button">あとで</button>
+        <button class="mainBtn hidden" id="nextBtn" type="button">つぎへ ▶</button>
+      </div>
+    </section>
+
+    <div id="touchControls" aria-hidden="false">
+      <div id="joyBase"><div id="joyKnob"></div></div>
+      <button id="talkBtn" type="button">はなす</button>
+    </div>
+
+    <section id="titleOverlay" class="overlay">
+      <div class="card">
+        <h2>しゃべれ！<br><span class="pink">臓物の森</span></h2>
+        <p>ある朝、森の臓物たちがみんな声をなくしてしまいました。<br>
+        ごしゅ様とうつろで話しかけて、<b>本当に言いたいこと</b>を当ててあげましょう。</p>
+        <div class="howto">
+          <div>🚶 森を歩く<br>矢印キー / WASD<br>スマホは左スティック</div>
+          <div>💬 話しかける<br>Eキー / Enter<br>スマホは「はなす」</div>
+          <div>🎵 声を取り戻す<br>19人全員と<br>仲良くなろう</div>
+        </div>
+        <p id="continueText"></p>
+        <div class="buttonRow">
+          <button class="mainBtn" id="startBtn" type="button">森へ出発！</button>
+          <button class="subBtn hidden" id="resetBtn" type="button">最初から</button>
+        </div>
+      </div>
+    </section>
+
+    <section id="endingOverlay" class="overlay hidden">
+      <div class="card">
+        <h2>🎉 臓物まつり 🎉</h2>
+        <canvas id="endingCanvas" width="650" height="360"></canvas>
+        <p id="endingText"></p>
+        <div class="buttonRow">
+          <button class="mainBtn" id="againBtn" type="button">もう一度あそぶ</button>
+          <button class="subBtn" id="walkBtn" type="button">森を散歩する</button>
+        </div>
+      </div>
+    </section>
+  </main>
+  <footer>PC：矢印キー・WASDで移動 / E・Enterで話す　｜　ゲームパッド：左スティック・十字キー / Aボタン</footer>
+</div>
+
+<script>
+"use strict";
+
+/* =========================================================
+   しゃべれ！臓物の森
+   単体HTML / Canvas描画 / スマホ・PC・ゲームパッド対応
+   ========================================================= */
+
+const WORLD = { w: 1680, h: 1050 };
+const SAVE_KEY = "zoumotsu-no-mori-v1";
+const $ = id => document.getElementById(id);
+
+const stage = $("stage");
+const canvas = $("gameCanvas");
+const ctx = canvas.getContext("2d");
+const minimap = $("minimap");
+const mctx = minimap.getContext("2d");
+const endingCanvas = $("endingCanvas");
+const ectx = endingCanvas.getContext("2d");
+
+const ORGANS = [
+  { id:"brain", name:"脳みそ", x:840, y:150, color:"#f4a9bd",
+    clue:"（偉そうに腕組みしているけど、時々こちらをチラチラ見ている）\n「……ふん。べ、別に寂しくなんかないんだからな」",
+    choices:["みんな、もっと私の話を聞いてほしい", "今日は一日中、誰とも話したくない", "考えるのを全部やめたい"], answer:0,
+    hint:"うつろ「偉そうなのに、目が寂しそうです。構ってほしいのかもしれません」",
+    line:"脳みそ「そうだ！ 私はみんなの司令塔なんだ。たまには話を聞いて、褒めてくれてもいいだろう？」",
+    repeat:"脳みそ「今日の作戦は、みんなで楽しく過ごすことだ。名案だろう？」" },
+  { id:"eye", name:"目", x:560, y:185, color:"#ffffff",
+    clue:"（キラキラ光るものを探して、瞳が左右に揺れている）\n「ぱちぱち……ぱちぱち……」",
+    choices:["ずっと目を閉じていたい", "お祭りの明かりを、みんなと見たい", "暗い場所に隠れたい"], answer:1,
+    hint:"うつろ「明るい方ばかり見ています。何か見たいものがあるようです」",
+    line:"目「見えた！ お祭りの明かりも、みんなの笑顔も、全部見たいの！」",
+    repeat:"目「今日も森はキラキラしてるね。見逃さないよ！」" },
+  { id:"ear", name:"耳", x:1120, y:185, color:"#f2b18c",
+    clue:"（風の音に合わせて、耳たぶが小さく揺れている）\n「しーん……しーん……」",
+    choices:["大きな音で驚かせてほしい", "何も聞こえない方がいい", "みんなの歌声を聞きたい"], answer:2,
+    hint:"うつろ「音のする方へ耳を澄ませています。静かなのが寂しいのかもしれません」",
+    line:"耳「聞こえた！ みんなの声って、こんなに温かいんだね。もっと聞かせて！」",
+    repeat:"耳「遠くで鳥が歌ってる。いい音だね」" },
+  { id:"skin", name:"皮膚", x:1430, y:305, color:"#ffc7a3",
+    clue:"（頬を押さえて、つやつや具合を気にしている）\n「かさかさ……かさかさ……」",
+    choices:["もっと乾燥したい", "うるおって、みんなを守りたい", "日焼けで真っ黒になりたい"], answer:1,
+    hint:"うつろ「美容と守り、どちらも皮膚さんの仕事ですね」",
+    line:"皮膚「そう！ うるおいを保って、バイ菌や傷からみんなを守るのが私の役目よ」",
+    repeat:"皮膚「今日もつやつや。保湿って大事よね」" },
+  { id:"nose", name:"鼻", x:700, y:305, color:"#f6b48d",
+    clue:"（くんくん、と花の香りを追いかけている）\n「すんすん……すんすん……」",
+    choices:["花の香りを、もっと嗅ぎたい", "鼻をつまんで過ごしたい", "変な臭いだけ集めたい"], answer:0,
+    hint:"うつろ「花の方へ鼻が向いています。いい香りが好きなのですね」",
+    line:"鼻「いい香り！ 花もごはんも、匂いで見つけるのが得意なんだ」",
+    repeat:"鼻「くんくん。今日は甘い香りがするね」" },
+  { id:"mouth", name:"口", x:980, y:305, color:"#e95d7b",
+    clue:"（開いたり閉じたりして、何かを伝えようとしている）\n「ぱくぱく……ぱくぱく……」",
+    choices:["ずっと黙っていたい", "ごはんも言葉も、口から届けたい", "噛むだけで十分"], answer:1,
+    hint:"うつろ「食べるためだけの口ではありません。言葉も届けたいのでしょう」",
+    line:"口「そうそう！ おいしいごはんも、楽しいおしゃべりも、私を通っていくんだよ」",
+    repeat:"口「今日は何を食べようか。何を話そうか」" },
+  { id:"lungs", name:"肺", x:470, y:405, color:"#f49ac1",
+    clue:"（大きく膨らんでは、ゆっくりしぼんでいる）\n「すー……はー……すー……はー……」",
+    choices:["息を止めて競争したい", "煙をいっぱい吸いたい", "深呼吸して、気持ちよく過ごしたい"], answer:2,
+    hint:"うつろ「呼吸のリズムが気持ちよさそうです」",
+    line:"肺「すー、はー。深呼吸すると、体中が元気になる気がするでしょう？」",
+    repeat:"肺「すー、はー。今日の空気はおいしいね」" },
+  { id:"tongue", name:"舌", x:840, y:430, color:"#f27d98",
+    clue:"（ぺろっと出てきて、甘いものを探している）\n「ぺろぺろ……ぺろぺろ……」",
+    choices:["味が分からなくていい", "甘いものも、言葉も味わいたい", "苦いものだけ食べたい"], answer:1,
+    hint:"うつろ「味覚だけでなく、発音のお手伝いもしていますね」",
+    line:"舌「甘い、しょっぱい、酸っぱい！ 味も言葉も、私がいると豊かになるよ」",
+    repeat:"舌「今日のおやつは何味かな。楽しみだね」" },
+  { id:"heart", name:"心臓", x:1210, y:405, color:"#ef476f",
+    clue:"（ドクドクドクッ！ とすごい速さで跳ねている）\n「ドキドキドキ……！」",
+    choices:["もう二度と動きたくない", "眠くて仕方ない", "ドキドキするけど、みんなと一緒なら大丈夫"], answer:2,
+    hint:"うつろ「緊張しているようですが、逃げようとはしていません」",
+    line:"心臓「ドキドキしてるけど、みんなと一緒なら大丈夫！ 血液を届けるよ！」",
+    repeat:"心臓「ドクドク！ 今日も元気に送り出すよ！」" },
+  { id:"liver", name:"肝臓", x:300, y:570, color:"#a85751",
+    clue:"（頼れる兄貴みたいに構えているけど、少し疲れた顔をしている）\n「ふぅ……ふぅ……」",
+    choices:["今日は休肝日。ゆっくり休みたい", "お酒を浴びるほど飲みたい", "仕事を全部サボりたい"], answer:0,
+    hint:"うつろ「働き者ほど、休む日が必要です」",
+    line:"肝臓「そうだ、今日は休肝日だ。栄養をためて、悪いものを分解するためにも休まないとな」",
+    repeat:"肝臓「水を飲んで、よく寝る。それが一番だ」" },
+  { id:"stomach", name:"胃", x:560, y:570, color:"#f6a6b2",
+    clue:"（ぐぅ〜、と大きな音を立てて縮こまっている）\n「ぐぅ……ぐぅ……」",
+    choices:["もう何も食べたくない", "お腹が空いた。ごはんが食べたい", "石をいっぱい入れたい"], answer:1,
+    hint:"うつろ「この音は、かなり分かりやすいですね」",
+    line:"胃「お腹が空いたよ！ ごはんを混ぜて、消化するのが私の仕事なんだ」",
+    repeat:"胃「よく噛んで食べると、私も助かるよ」" },
+  { id:"pancreas", name:"膵臓", x:1120, y:570, color:"#f7c873",
+    clue:"（甘い香りに反応して、小さく震えている）\n「あまあま……あまあま……」",
+    choices:["甘いものを無限に食べたい", "血糖値なんて気にしない", "甘さのバランスを整えたい"], answer:2,
+    hint:"うつろ「甘いものが好きでも、調整役の自覚はあるようです」",
+    line:"膵臓「インスリンを出して、血糖値のバランスを整えるよ。甘いものはほどほどにね」",
+    repeat:"膵臓「今日もバランスよくいきましょう」" },
+  { id:"gallbladder", name:"胆のう", x:1380, y:570, color:"#65b96f",
+    clue:"（小さな体で、苦い顔をしながら頑張っている）\n「にがにが……にがにが……」",
+    choices:["苦いけど、脂肪の消化を助けたい", "何の役にも立ちたくない", "甘い汁だけ出したい"], answer:0,
+    hint:"うつろ「小さいけれど、大事な助っ人ですね」",
+    line:"胆のう「胆汁をためて、脂肪の消化を助けるよ。小さいけど頼ってね」",
+    repeat:"胆のう「脂っこいごはんの時は、私の出番だよ」" },
+  { id:"kidneys", name:"腎臓", x:520, y:800, color:"#b84a62",
+    clue:"（二人並んで、几帳面に水の流れを確認している）\n「ろ過ろ過……ろ過ろ過……」",
+    choices:["汚れたままがいい", "水をきれいにして、体を整えたい", "掃除は全部やめたい"], answer:1,
+    hint:"うつろ「掃除係の誇りが見えます」",
+    line:"腎臓「血液をろ過して、余分な水や老廃物を尿にするよ。きれいな体を保とう」",
+    repeat:"腎臓「水分補給、忘れてない？ 私たちも助かるよ」" },
+  { id:"intestines", name:"腸", x:840, y:770, color:"#f28ba8",
+    clue:"（ぐるぐる巻きの体をくねらせて、長い話を始めそうにしている）\n「ながなが……ながなが……」",
+    choices:["話は一言で終わらせたい", "何も吸収したくない", "長い話も、栄養も、ゆっくり吸収したい"], answer:2,
+    hint:"うつろ「長さには理由があります。ゆっくり聞いてあげましょう」",
+    line:"腸「そうそう、長いのが私の自慢でね。栄養を吸収しながら、話もじっくり聞くよ」",
+    repeat:"腸「今日も長い一日だったねえ。ところでね、昔の話なんだけど……」" },
+  { id:"spleen", name:"脾臓", x:1160, y:800, color:"#8e6cc8",
+    clue:"（静かに見張りをしていて、古い赤血球を片付けている）\n「みはり……みはり……」",
+    choices:["免疫の見張りを続けたい", "バイ菌を招待したい", "片付けは全部放置したい"], answer:0,
+    hint:"うつろ「目立たない場所で、守ってくれているのですね」",
+    line:"脾臓「免疫の見張りと、古くなった赤血球の片付けをしているよ。静かに任せて」",
+    repeat:"脾臓「今日も異常なし。平和が一番だね」" },
+  { id:"bone", name:"骨", x:250, y:855, color:"#fff7e6",
+    clue:"（硬派に立っているけど、カルシウムの看板をチラ見している）\n「かたかた……かたかた……」",
+    choices:["ぐにゃぐにゃになりたい", "体を支えて、カルシウムもためたい", "折れるのが夢"], answer:1,
+    hint:"うつろ「支える仕事と、蓄える仕事の両方ですね」",
+    line:"骨「体を支えるのが私の役目だ。カルシウムもためている。硬派にいこう」",
+    repeat:"骨「姿勢を正すと、私も喜ぶぞ」" },
+  { id:"muscle", name:"筋肉", x:1430, y:855, color:"#d94f5c",
+    clue:"（力こぶを作って、動きたくてうずうずしている）\n「むきむき……むきむき……」",
+    choices:["一日中、動きたくない", "力は全部しまっておきたい", "体を動かして、みんなを運びたい"], answer:2,
+    hint:"うつろ「考えるより先に、体が動きたそうです」",
+    line:"筋肉「動くぞ！ 歩く、跳ぶ、笑う。全部私たちが引っ張って動かしてるんだ！」",
+    repeat:"筋肉「軽くストレッチしよう。気持ちいいぞ！」" },
+  { id:"bladder", name:"膀胱", x:840, y:945, color:"#ffd166",
+    clue:"（ぱんぱんに膨らんで、そわそわ足踏みしている）\n「たまる……たまる……」",
+    choices:["そろそろトイレに行きたい", "永遠にため続けたい", "水を飲むのをやめたい"], answer:0,
+    hint:"うつろ「これは急いだ方がよさそうです」",
+    line:"膀胱「尿をためて、ちょうどいい時に出すよ。そろそろトイレ、行きたいな」",
+    repeat:"膀胱「我慢しすぎはよくないよ。早めにね」" }
+];
+
+const state = {
+  mode: "title", // title / play / dialogue / ending
+  player: { x: 840, y: 650, r: 27, dirX: 0, dirY: 1, moving: false, step: 0 },
+  utsuro: { x: 770, y: 700, dirX: 1 },
+  camera: { x: 0, y: 0 },
+  keys: Object.create(null),
+  joy: { x: 0, y: 0, active: false, id: null },
+  solved: new Set(),
+  nearby: null,
+  dialogue: null,
+  choiceFocus: 0,
+  sound: true,
+  audio: null,
+  time: 0,
+  confetti: [],
+  festival: false,
+  padPrev: [],
+  view: { w: 960, h: 600 }
+};
+
+function seededRandom(seed) {
+  let s = seed >>> 0;
+  return function() {
+    s = (s * 1664525 + 1013904223) >>> 0;
+    return s / 4294967296;
+  };
+}
+const rand = seededRandom(20261229);
+const trees = [];
+const flowers = [];
+const grassPatches = [];
+(function makeForest() {
+  let guard = 0;
+  while (trees.length < 92 && guard++ < 3000) {
+    const x = 55 + rand() * (WORLD.w - 110);
+    const y = 70 + rand() * (WORLD.h - 120);
+    if (Math.hypot(x - 840, y - 640) < 190) continue;
+    if (ORGANS.some(o => Math.hypot(x - o.x, y - o.y) < 105)) continue;
+    if (trees.some(t => Math.hypot(x - t.x, y - t.y) < 72)) continue;
+    trees.push({ x, y, s: .78 + rand() * .55, hue: rand() });
+  }
+  for (let i = 0; i < 260; i++) {
+    flowers.push({ x: 35 + rand() * (WORLD.w - 70), y: 45 + rand() * (WORLD.h - 80),
+      c: ["#ffffff","#ffd166","#ff9db2","#cdb4ff"][Math.floor(rand()*4)], s: 2 + rand()*3 });
+  }
+  for (let i = 0; i < 90; i++) {
+    grassPatches.push({ x: rand()*WORLD.w, y: rand()*WORLD.h, rx: 45+rand()*105, ry: 18+rand()*42, a: .05+rand()*.09 });
+  }
+})();
+
+function clamp(v, a, b) { return Math.max(a, Math.min(b, v)); }
+function dist(a, b) { return Math.hypot(a.x-b.x, a.y-b.y); }
+function organById(id) { return ORGANS.find(o => o.id === id); }
+
+function loadSave() {
+  try {
+    const raw = localStorage.getItem(SAVE_KEY);
+    if (!raw) return;
+    const data = JSON.parse(raw);
+    if (Array.isArray(data.solved)) {
+      data.solved.forEach(id => { if (organById(id)) state.solved.add(id); });
+    }
+  } catch (_) {}
+}
+function save() {
+  try { localStorage.setItem(SAVE_KEY, JSON.stringify({ solved: [...state.solved] })); } catch (_) {}
+}
+function clearSave() {
+  state.solved.clear();
+  state.festival = false;
+  try { localStorage.removeItem(SAVE_KEY); } catch (_) {}
+  updateHud();
+  updateTitle();
+}
+function updateHud() {
+  $("progressText").textContent = `声を取り戻した臓物 ${state.solved.size} / ${ORGANS.length}`;
+  $("progressBar").style.width = `${state.solved.size / ORGANS.length * 100}%`;
+}
+function updateTitle() {
+  const n = state.solved.size;
+  $("startBtn").textContent = n > 0 ? "つづきから森へ！" : "森へ出発！";
+  $("continueText").textContent = n > 0
+    ? `前回は ${n} 人の臓物がしゃべれるようになりました。`
+    : "";
+  $("resetBtn").classList.toggle("hidden", n === 0);
+}
+let toastTimer = 0;
+function toast(text) {
+  const el = $("toast");
+  el.textContent = text;
+  el.classList.add("show");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.classList.remove("show"), 2200);
+}
+
+function beep(freq, delay = 0, dur = .12, type = "sine", vol = .055) {
+  if (!state.sound) return;
+  try {
+    if (!state.audio) state.audio = new (window.AudioContext || window.webkitAudioContext)();
+    if (state.audio.state === "suspended") state.audio.resume();
+    const t = state.audio.currentTime + delay;
+    const osc = state.audio.createOscillator();
+    const gain = state.audio.createGain();
+    osc.type = type;
+    osc.frequency.setValueAtTime(freq, t);
+    gain.gain.setValueAtTime(0.0001, t);
+    gain.gain.exponentialRampToValueAtTime(vol, t + .015);
+    gain.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    osc.connect(gain).connect(state.audio.destination);
+    osc.start(t); osc.stop(t + dur + .03);
+  } catch (_) {}
+}
+function soundCorrect() { [659,784,988,1319].forEach((f,i)=>beep(f,i*.09,.16,"sine",.06)); }
+function soundWrong() { beep(220,0,.14,"triangle",.045); beep(196,.11,.16,"triangle",.04); }
+function soundTalk() { beep(740,0,.07,"sine",.035); beep(920,.06,.07,"sine",.03); }
+
+function startGame() {
+  $("titleOverlay").classList.add("hidden");
+  $("endingOverlay").classList.add("hidden");
+  state.mode = "play";
+  beep(659,0,.12); beep(880,.1,.14);
+  if (state.solved.size === 0) {
+    openInfo("うつろ",
+      "ごしゅ様、臓物の森へようこそ。\n臓物さんたちは、言いたいことがあるのに声が出ないそうです。\n近づいて話しかけ、本当に言いたいことを当ててあげてくださいませ。");
+  } else if (state.solved.size >= ORGANS.length) {
+    toast("全員しゃべれるようになっています。うつろに話しかけるとお祭りが見られます");
+  } else {
+    toast(`あと ${ORGANS.length - state.solved.size} 人の声を取り戻しましょう`);
+  }
+}
+
+function nearestUnsolved() {
+  let best = null, bestD = Infinity;
+  for (const o of ORGANS) {
+    if (state.solved.has(o.id)) continue;
+    const d = dist(state.player, o);
+    if (d < bestD) { bestD = d; best = o; }
+  }
+  return best;
+}
+function directionName(from, to) {
+  const dx = to.x - from.x, dy = to.y - from.y;
+  const ax = Math.abs(dx), ay = Math.abs(dy);
+  if (ax > ay * 1.7) return dx > 0 ? "東" : "西";
+  if (ay > ax * 1.7) return dy > 0 ? "南" : "北";
+  return (dy > 0 ? "南" : "北") + (dx > 0 ? "東" : "西");
+}
+function utsuroHint() {
+  if (state.solved.size >= ORGANS.length) {
+    openEnding();
+    return;
+  }
+  const o = nearestUnsolved();
+  const dir = directionName(state.player, o);
+  openInfo("うつろ",
+    `次は${dir}の方にいる「${o.name}」さんが近そうです。\n声を取り戻した臓物さんは ${state.solved.size} / ${ORGANS.length} 人です。\nミニマップの白い点が、まだ声の出ない臓物さんですよ。`);
+}
+function showHelp() {
+  if (state.mode === "title") {
+    toast("森へ出発してから、臓物さんに話しかけてください");
+    return;
+  }
+  openInfo("あそびかた",
+    "森を歩いて臓物さんに近づき、「はなす」で話しかけます。\n様子や鳴き声から、本当に言いたいことを3つの中から選んでください。\n間違えても大丈夫。うつろがヒントを出します。\n19人全員がしゃべれるようになると、臓物まつりが始まります。");
+}
+
+function openDialogue(data) {
+  state.mode = "dialogue";
+  state.dialogue = data;
+  state.choiceFocus = 0;
+  renderDialogue();
+  soundTalk();
+}
+function openInfo(name, text, onClose) {
+  openDialogue({ kind:"info", name, text, onClose });
+}
+function openOrgan(organ) {
+  if (state.solved.has(organ.id)) {
+    openInfo(organ.name, organ.repeat);
+    return;
+  }
+  openDialogue({
+    kind:"question", organ, name:organ.name,
+    text: organ.clue + "\n\nこの臓物さんが本当に言いたいのは、どれでしょう？",
+    wrong: new Set()
+  });
+}
+function renderDialogue() {
+  const d = state.dialogue;
+  if (!d) return;
+  $("dialogue").classList.remove("hidden");
+  $("prompt").classList.add("hidden");
+  $("dialogueName").textContent = d.name;
+  $("dialogueText").textContent = d.text;
+  const box = $("choices");
+  box.innerHTML = "";
+  const hasChoices = d.kind === "question";
+  if (hasChoices) {
+    d.organ.choices.forEach((choice, i) => {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.className = "choiceBtn" + (i === state.choiceFocus ? " selected" : "");
+      if (d.wrong.has(i)) b.classList.add("wrong");
+      b.textContent = `${i+1}. ${choice}`;
+      b.addEventListener("click", () => choose(i));
+      box.appendChild(b);
+    });
+  }
+  $("nextBtn").classList.toggle("hidden", hasChoices);
+  $("closeBtn").classList.toggle("hidden", !hasChoices);
+  $("nextBtn").textContent = d.kind === "success" && state.solved.size >= ORGANS.length ? "お祭りへ ▶" : "つぎへ ▶";
+}
+function choose(i) {
+  const d = state.dialogue;
+  if (!d || d.kind !== "question") return;
+  const organ = d.organ;
+  if (i === organ.answer) {
+    state.solved.add(organ.id);
+    state.festival = state.solved.size >= ORGANS.length;
+    save(); updateHud(); soundCorrect();
+    spawnSparkles(organ.x, organ.y - 35, 34);
+    state.dialogue = {
+      kind:"success", organ, name:organ.name,
+      text: organ.line + `\n\n♪ ${organ.name}さんの声が戻りました！（${state.solved.size} / ${ORGANS.length}）`
+    };
+    renderDialogue();
+  } else {
+    d.wrong.add(i);
+    d.text = organ.clue + "\n\n" + organ.hint + "\nもう一度、言いたいことを当ててみましょう。";
+    soundWrong();
+    renderDialogue();
+  }
+}
+function closeDialogue() {
+  const d = state.dialogue;
+  state.dialogue = null;
+  $("dialogue").classList.add("hidden");
+  if (d && d.kind === "success" && state.solved.size >= ORGANS.length) {
+    openEnding();
+    return;
+  }
+  state.mode = "play";
+  if (d && typeof d.onClose === "function") d.onClose();
+}
+function interact() {
+  if (state.mode === "dialogue") {
+    if (state.dialogue.kind === "question") choose(state.choiceFocus);
+    else closeDialogue();
+    return;
+  }
+  if (state.mode !== "play") return;
+  if (state.nearby) openOrgan(state.nearby);
+  else utsuroHint();
+}
+
+function openEnding() {
+  state.mode = "ending";
+  state.festival = true;
+  $("dialogue").classList.add("hidden");
+  $("endingOverlay").classList.remove("hidden");
+  $("endingText").textContent =
+    "19人の臓物さん全員に声が戻りました。森の真ん中で、臓物まつりの始まりです。\n" +
+    "うつろ「ごしゅ様、みんな自分の言葉で笑っています。私は、森の案内メイドです」";
+  drawEnding();
+  spawnConfetti();
+  [523,659,784,1047,784,1047].forEach((f,i)=>beep(f,i*.13,.2,"sine",.055));
+}
+function resetGame() {
+  clearSave();
+  state.player.x = 840; state.player.y = 650;
+  state.utsuro.x = 770; state.utsuro.y = 700;
+  state.dialogue = null;
+  $("dialogue").classList.add("hidden");
+  $("endingOverlay").classList.add("hidden");
+  $("titleOverlay").classList.remove("hidden");
+  state.mode = "title";
+  updateTitle();
+}
+
+function spawnSparkles(x, y, n) {
+  const colors = ["#fff3a6","#ff9db2","#9be7ff","#b7f0a8"];
+  for (let i=0;i<n;i++) {
+    const a = Math.random()*Math.PI*2, sp = 35+Math.random()*95;
+    state.confetti.push({ x,y,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp-45,g:130,life:1.1+Math.random()*.5,
+      size:3+Math.random()*5,color:colors[i%colors.length],rot:Math.random()*6 });
+  }
+}
+function spawnConfetti() {
+  const colors = ["#ff7d9c","#ffd166","#6ee7a0","#7cc7ff","#cdb4ff"];
+  for (let i=0;i<180;i++) {
+    state.confetti.push({
+      x: state.camera.x + Math.random()*state.view.w,
+      y: state.camera.y - 30 - Math.random()*260,
+      vx: -35+Math.random()*70, vy: 55+Math.random()*95, g: 28,
+      life: 3.2+Math.random()*2, size: 4+Math.random()*6,
+      color: colors[i%colors.length], rot: Math.random()*6
+    });
+  }
+}
+
+/* ---------- drawing helpers ---------- */
+function circle(c,x,y,r,fill,stroke,lw=4) {
+  c.beginPath(); c.arc(x,y,r,0,Math.PI*2);
+  if (fill) { c.fillStyle=fill; c.fill(); }
+  if (stroke) { c.lineWidth=lw; c.strokeStyle=stroke; c.stroke(); }
+}
+function ellipse(c,x,y,rx,ry,fill,stroke,rot=0,lw=4) {
+  c.beginPath(); c.ellipse(x,y,rx,ry,rot,0,Math.PI*2);
+  if (fill) { c.fillStyle=fill; c.fill(); }
+  if (stroke) { c.lineWidth=lw; c.strokeStyle=stroke; c.stroke(); }
+}
+function rr(c,x,y,w,h,r,fill,stroke,lw=3) {
+  c.beginPath();
+  c.moveTo(x+r,y); c.arcTo(x+w,y,x+w,y+h,r); c.arcTo(x+w,y+h,x,y+h,r);
+  c.arcTo(x,y+h,x,y,r); c.arcTo(x,y,x+w,y,r); c.closePath();
+  if (fill) { c.fillStyle=fill; c.fill(); }
+  if (stroke) { c.lineWidth=lw; c.strokeStyle=stroke; c.stroke(); }
+}
+function line(c,x1,y1,x2,y2,color,lw=5) {
+  c.beginPath(); c.moveTo(x1,y1); c.lineTo(x2,y2);
+  c.lineWidth=lw; c.lineCap="round"; c.strokeStyle=color; c.stroke();
+}
+function face(c,x,y,s=1,lookX=0,lookY=0,small=false) {
+  const eyeY = y, eyeDx = 13*s, r = (small?4.2:5.2)*s;
+  circle(c,x-eyeDx,eyeY,r,"#30242b");
+  circle(c,x+eyeDx,eyeY,r,"#30242b");
+  circle(c,x-eyeDx+lookX,eyeY-1.5*s+lookY,1.6*s,"#fff");
+  circle(c,x+eyeDx+lookX,eyeY-1.5*s+lookY,1.6*s,"#fff");
+  c.beginPath(); c.arc(x,y+7*s,7*s,.15*Math.PI,.85*Math.PI);
+  c.lineWidth=3*s; c.lineCap="round"; c.strokeStyle="#6b3542"; c.stroke();
+  ellipse(c,x-23*s,y+7*s,7*s,4*s,"rgba(255,105,135,.45)");
+  ellipse(c,x+23*s,y+7*s,7*s,4*s,"rgba(255,105,135,.45)");
+}
+function limbs(c,color="#6b4a3a") {
+  line(c,-28,18,-43,31,color,7); line(c,28,18,43,31,color,7);
+  ellipse(c,-45,34,9,5,color); ellipse(c,45,34,9,5,color);
+  line(c,-16,35,-20,48,color,7); line(c,16,35,20,48,color,7);
+  ellipse(c,-22,50,10,5,color); ellipse(c,22,50,10,5,color);
+}
+function highlight(c,x,y,rx,ry,rot=-.5) {
+  ellipse(c,x,y,rx,ry,"rgba(255,255,255,.42)",null,rot);
+}
+
+function drawOrgan(c, organ, x, y, scale=1, time=0, label=false) {
+  const bob = Math.sin(time*2.2 + organ.x*.01) * 3;
+  c.save();
+  c.translate(x, y + bob);
+  c.scale(scale, scale);
+  ellipse(c,0,54-bob/scale,38,9,"rgba(38,77,48,.20)");
+  limbs(c, organ.id === "bone" ? "#b9a98c" : "#6b4a3a");
+  const out = "#4a2f3a";
+  c.lineJoin = "round"; c.lineCap = "round";
+
+  switch (organ.id) {
+    case "heart": {
+      line(c,-13,-34,-18,-49,"#b83252",11); line(c,8,-38,10,-53,"#d94f70",11);
+      c.beginPath();
+      c.moveTo(0,43);
+      c.bezierCurveTo(-48,12,-43,-31,-18,-36);
+      c.bezierCurveTo(-5,-38,0,-28,0,-20);
+      c.bezierCurveTo(0,-28,6,-39,20,-36);
+      c.bezierCurveTo(45,-30,46,13,0,43);
+      c.fillStyle="#ef476f"; c.fill(); c.lineWidth=5; c.strokeStyle=out; c.stroke();
+      highlight(c,-20,-16,10,18,-.5); face(c,0,2,1); break;
+    }
+    case "brain": {
+      [[-25,-8,24],[0,-22,27],[26,-8,24],[-18,16,24],[18,16,24],[0,8,29]].forEach(p=>circle(c,p[0],p[1],p[2],"#f4a9bd",out,4));
+      c.strokeStyle="#c96b86"; c.lineWidth=4;
+      [[-30,-18,-12,-8],[-5,-32,8,-18],[18,-20,30,-5],[-25,12,-8,20],[8,15,26,8]].forEach(p=>{
+        c.beginPath(); c.moveTo(p[0],p[1]); c.quadraticCurveTo((p[0]+p[2])/2,p[1]-9,p[2],p[3]); c.stroke();
+      });
+      face(c,0,7,.92); break;
+    }
+    case "lungs": {
+      line(c,0,-48,0,-18,"#d97b9c",13);
+      ellipse(c,-25,8,25,39,"#f49ac1",out,.22,5);
+      ellipse(c,25,8,25,39,"#f49ac1",out,-.22,5);
+      highlight(c,-34,-8,8,18,.25); highlight(c,16,-10,8,18,-.25);
+      face(c,0,8,.9); break;
+    }
+    case "liver": {
+      c.beginPath(); c.moveTo(-44,-18); c.quadraticCurveTo(-8,-42,43,-20);
+      c.quadraticCurveTo(48,18,12,34); c.quadraticCurveTo(-34,42,-44,8); c.closePath();
+      c.fillStyle="#a85751"; c.fill(); c.lineWidth=5; c.strokeStyle=out; c.stroke();
+      c.beginPath(); c.moveTo(-8,-28); c.quadraticCurveTo(2,0,-4,31);
+      c.lineWidth=4; c.strokeStyle="#7d3d3a"; c.stroke();
+      highlight(c,-24,-16,15,8,-.35); face(c,7,3,.95); break;
+    }
+    case "stomach": {
+      c.beginPath(); c.moveTo(-15,-42); c.quadraticCurveTo(18,-46,25,-20);
+      c.quadraticCurveTo(48,4,28,31); c.quadraticCurveTo(2,52,-31,35);
+      c.quadraticCurveTo(-52,12,-35,-18); c.quadraticCurveTo(-28,-38,-15,-42); c.closePath();
+      c.fillStyle="#f6a6b2"; c.fill(); c.lineWidth=5; c.strokeStyle=out; c.stroke();
+      highlight(c,-22,-12,10,20,-.45); face(c,0,4,1); break;
+    }
+    case "intestines": {
+      c.lineWidth=19; c.strokeStyle="#d96c8c";
+      c.beginPath();
+      c.moveTo(-31,-25); c.bezierCurveTo(5,-48,39,-28,28,-4);
+      c.bezierCurveTo(17,18,-28,2,-31,24); c.bezierCurveTo(-33,47,24,49,36,30);
+      c.stroke();
+      c.lineWidth=13; c.strokeStyle="#f28ba8"; c.stroke();
+      circle(c,0,3,25,"#ffd9e2",out,4); face(c,0,0,.88); break;
+    }
+    case "kidneys": {
+      [-24,24].forEach((x,i)=>{
+        c.save(); c.translate(x,0); c.rotate(i?-.18:.18);
+        c.beginPath(); c.moveTo(0,-38); c.bezierCurveTo(30,-34,34,28,2,40);
+        c.bezierCurveTo(-24,31,-20,10,-7,0); c.bezierCurveTo(-20,-12,-22,-34,0,-38); c.closePath();
+        c.fillStyle="#b84a62"; c.fill(); c.lineWidth=5; c.strokeStyle=out; c.stroke(); c.restore();
+      });
+      line(c,-12,34,-5,52,"#e7a1ad",6); line(c,12,34,5,52,"#e7a1ad",6);
+      face(c,0,2,.9); break;
+    }
+    case "spleen": {
+      ellipse(c,0,0,31,43,"#8e6cc8",out,.28,5);
+      highlight(c,-13,-18,9,19,.3); face(c,2,3,.95); break;
+    }
+    case "pancreas": {
+      [[-34,12,18],[-14,2,22],[8,-5,23],[30,-12,18]].forEach(p=>circle(c,p[0],p[1],p[2],"#f7c873",out,4));
+      circle(c,-18,-8,4,"#e49a4f"); circle(c,12,8,4,"#e49a4f"); circle(c,29,-20,3,"#e49a4f");
+      face(c,0,0,.9); break;
+    }
+    case "gallbladder": {
+      c.beginPath(); c.moveTo(0,-45); c.bezierCurveTo(28,-25,38,12,22,34);
+      c.bezierCurveTo(5,50,-25,43,-34,18); c.bezierCurveTo(-41,-12,-22,-35,0,-45); c.closePath();
+      c.fillStyle="#65b96f"; c.fill(); c.lineWidth=5; c.strokeStyle=out; c.stroke();
+      highlight(c,-16,-12,9,18,-.4); face(c,0,5,.95); break;
+    }
+    case "bladder": {
+      ellipse(c,0,-2,38,42,"#ffd166",out,0,5);
+      line(c,0,-43,0,-55,"#e0a83e",10);
+      highlight(c,-17,-20,10,17,-.45); face(c,0,3,1); break;
+    }
+    case "bone": {
+      c.save(); c.rotate(-.55);
+      rr(c,-16,-43,32,86,15,"#fff7e6",out,5);
+      [[-17,-43],[17,-43],[-17,43],[17,43]].forEach(p=>circle(c,p[0],p[1],19,"#fff7e6",out,5));
+      c.restore(); face(c,0,0,.95); break;
+    }
+    case "muscle": {
+      c.beginPath(); c.moveTo(-20,-43); c.quadraticCurveTo(28,-48,36,-12);
+      c.quadraticCurveTo(42,28,12,44); c.quadraticCurveTo(-25,50,-36,15);
+      c.quadraticCurveTo(-43,-25,-20,-43); c.closePath();
+      c.fillStyle="#d94f5c"; c.fill(); c.lineWidth=5; c.strokeStyle=out; c.stroke();
+      c.strokeStyle="rgba(255,255,255,.45)"; c.lineWidth=4;
+      [-18,0,18].forEach(x=>{ c.beginPath(); c.moveTo(x,-34); c.quadraticCurveTo(x+8,0,x,35); c.stroke(); });
+      face(c,0,2,.95); break;
+    }
+    case "skin": {
+      c.beginPath(); c.moveTo(-39,-38); c.quadraticCurveTo(0,-50,39,-38);
+      c.lineTo(39,28); c.quadraticCurveTo(24,44,10,31); c.quadraticCurveTo(0,47,-12,32);
+      c.quadraticCurveTo(-27,45,-39,28); c.closePath();
+      c.fillStyle="#ffc7a3"; c.fill(); c.lineWidth=5; c.strokeStyle=out; c.stroke();
+      circle(c,-25,-22,3,"#e59a76"); circle(c,25,18,3,"#e59a76"); circle(c,20,-28,2.5,"#e59a76");
+      line(c,0,-45,7,-58,"#6b4a3a",5);
+      face(c,0,0,1); break;
+    }
+    case "eye": {
+      c.beginPath(); c.moveTo(-47,0); c.quadraticCurveTo(0,-48,47,0); c.quadraticCurveTo(0,45,-47,0); c.closePath();
+      c.fillStyle="#fff"; c.fill(); c.lineWidth=5; c.strokeStyle=out; c.stroke();
+      circle(c,0,-2,24,"#69b7ff",out,4); circle(c,0,-2,11,"#30242b"); circle(c,-5,-9,4,"#fff");
+      [-30,-12,8,28].forEach(x=>line(c,x,-31,x-5,-43,out,4));
+      ellipse(c,-27,20,7,4,"rgba(255,105,135,.45)"); ellipse(c,27,20,7,4,"rgba(255,105,135,.45)");
+      c.beginPath(); c.arc(0,20,8,.15*Math.PI,.85*Math.PI); c.lineWidth=3; c.strokeStyle="#6b3542"; c.stroke();
+      break;
+    }
+    case "ear": {
+      c.beginPath(); c.moveTo(-20,-42); c.bezierCurveTo(28,-50,45,-8,28,25);
+      c.bezierCurveTo(15,50,-24,48,-34,20); c.bezierCurveTo(-43,-8,-38,-36,-20,-42); c.closePath();
+      c.fillStyle="#f2b18c"; c.fill(); c.lineWidth=5; c.strokeStyle=out; c.stroke();
+      c.beginPath(); c.arc(2,-2,20,-1.2,2.4); c.lineWidth=6; c.strokeStyle="#c97d5d"; c.stroke();
+      c.beginPath(); c.arc(4,8,11,2.8,5.6); c.stroke();
+      face(c,-2,18,.78); break;
+    }
+    case "nose": {
+      c.beginPath(); c.moveTo(-10,-46); c.quadraticCurveTo(8,-20,20,8);
+      c.quadraticCurveTo(42,30,18,42); c.quadraticCurveTo(0,50,-20,40);
+      c.quadraticCurveTo(-43,28,-24,8); c.quadraticCurveTo(-18,-18,-10,-46); c.closePath();
+      c.fillStyle="#f6b48d"; c.fill(); c.lineWidth=5; c.strokeStyle=out; c.stroke();
+      ellipse(c,-15,31,6,4,"#9c5b45"); ellipse(c,16,31,6,4,"#9c5b45");
+      highlight(c,-8,-18,7,18,-.25); face(c,0,-2,.88); break;
+    }
+    case "mouth": {
+      c.beginPath(); c.moveTo(-46,0); c.quadraticCurveTo(-22,-35,0,-13);
+      c.quadraticCurveTo(22,-35,46,0); c.quadraticCurveTo(24,42,0,42);
+      c.quadraticCurveTo(-24,42,-46,0); c.closePath();
+      c.fillStyle="#e95d7b"; c.fill(); c.lineWidth=5; c.strokeStyle=out; c.stroke();
+      ellipse(c,0,8,25,13,"#7c2438");
+      rr(c,-19,-3,38,11,5,"#fff");
+      ellipse(c,0,18,16,7,"#f28ba8");
+      face(c,0,-25,.72); break;
+    }
+    case "tongue": {
+      c.beginPath(); c.moveTo(-30,-38); c.lineTo(30,-38);
+      c.quadraticCurveTo(43,5,28,34); c.quadraticCurveTo(0,54,-28,34);
+      c.quadraticCurveTo(-43,5,-30,-38); c.closePath();
+      c.fillStyle="#f27d98"; c.fill(); c.lineWidth=5; c.strokeStyle=out; c.stroke();
+      line(c,0,-34,0,28,"rgba(160,55,82,.45)",5);
+      highlight(c,-17,-12,8,18,-.3); face(c,0,4,.92); break;
+    }
+    default: {
+      circle(c,0,0,40,organ.color,out,5); face(c,0,0,1);
+    }
+  }
+  c.restore();
+
+  if (label) {
+    c.save();
+    c.font = "900 17px 'Hiragino Maru Gothic ProN','Yu Gothic',sans-serif";
+    const w = c.measureText(organ.name).width + 22;
+    rr(c,x-w/2,y+58*scale,w,27,14,"rgba(255,255,244,.92)","rgba(49,92,61,.75)",2);
+    c.fillStyle="#274832"; c.textAlign="center"; c.textBaseline="middle";
+    c.fillText(organ.name,x,y+72*scale);
+    c.restore();
+  }
+}
+
+function drawGoshu(c,x,y,scale=1,time=0,moving=false) {
+  const hop = moving ? Math.abs(Math.sin(time*11))*5 : Math.sin(time*2.4)*1.5;
+  c.save(); c.translate(x,y-hop); c.scale(scale,scale);
+  ellipse(c,0,39+hop/scale,34,8,"rgba(38,77,48,.22)");
+  line(c,-27,14,-42,25,"#5d8f35",8); line(c,27,14,42,25,"#5d8f35",8);
+  ellipse(c,-17,38,13,6,"#5d8f35"); ellipse(c,17,38,13,6,"#5d8f35");
+  ellipse(c,0,8,39,36,"#a9d94e","#3f6429",0,5);
+  ellipse(c,0,20,23,20,"#eef7bd");
+  circle(c,-19,-27,15,"#a9d94e","#3f6429",5);
+  circle(c,19,-27,15,"#a9d94e","#3f6429",5);
+  circle(c,-19,-29,6,"#30242b"); circle(c,19,-29,6,"#30242b");
+  circle(c,-21,-31,2,"#fff"); circle(c,17,-31,2,"#fff");
+  // 王冠は目の間
+  c.beginPath();
+  c.moveTo(-17,-35); c.lineTo(-15,-55); c.lineTo(-6,-43); c.lineTo(0,-60);
+  c.lineTo(7,-43); c.lineTo(16,-55); c.lineTo(17,-35); c.closePath();
+  c.fillStyle="#ffd23f"; c.fill(); c.lineWidth=4; c.lineJoin="round"; c.strokeStyle="#9a6a16"; c.stroke();
+  circle(c,0,-39,3.5,"#ef476f");
+  c.beginPath(); c.arc(0,2,12,.15*Math.PI,.85*Math.PI);
+  c.lineWidth=4; c.lineCap="round"; c.strokeStyle="#3f6429"; c.stroke();
+  ellipse(c,-27,7,8,5,"rgba(255,105,135,.5)"); ellipse(c,27,7,8,5,"rgba(255,105,135,.5)");
+  c.restore();
+}
+function drawUtsuro(c,x,y,scale=1,time=0) {
+  const bob = Math.sin(time*3)*2;
+  c.save(); c.translate(x,y+bob); c.scale(scale,scale);
+  ellipse(c,0,48-bob/scale,30,8,"rgba(38,77,48,.22)");
+  // 銀髪
+  ellipse(c,0,-8,34,43,"#e8edf5","#687386",0,4);
+  // メイド服
+  c.beginPath(); c.moveTo(-22,8); c.lineTo(22,8); c.lineTo(34,46); c.lineTo(-34,46); c.closePath();
+  c.fillStyle="#343a4a"; c.fill(); c.lineWidth=4; c.strokeStyle="#222633"; c.stroke();
+  c.beginPath(); c.moveTo(-16,12); c.lineTo(16,12); c.lineTo(23,44); c.lineTo(-23,44); c.closePath();
+  c.fillStyle="#fff"; c.fill();
+  line(c,-21,15,-36,30,"#343a4a",8); line(c,21,15,36,30,"#343a4a",8);
+  circle(c,0,-22,25,"#ffe1cf","#8a6558",3);
+  // 前髪とメイドカチューシャ
+  c.beginPath(); c.arc(0,-31,26,Math.PI,0); c.quadraticCurveTo(12,-43,0,-38);
+  c.quadraticCurveTo(-13,-43,-26,-31); c.closePath(); c.fillStyle="#e8edf5"; c.fill();
+  c.beginPath(); c.arc(0,-43,25,Math.PI*1.08,Math.PI*1.92);
+  c.lineWidth=8; c.strokeStyle="#fff"; c.stroke();
+  [-16,0,16].forEach(x=>circle(c,x,-52-Math.abs(x)*.12,7,"#fff","#aab4c4",2));
+  face(c,0,-19,.82);
+  c.restore();
+}
+
+function drawTree(c,t) {
+  c.save(); c.translate(t.x,t.y); c.scale(t.s,t.s);
+  ellipse(c,0,28,42,10,"rgba(38,77,48,.18)");
+  rr(c,-9,-8,18,42,7,"#8a5a3b","#5d3b27",4);
+  const greens = t.hue > .5 ? ["#3f9d63","#55b873","#79cf8b"] : ["#2f8f5b","#43a96a","#68c47f"];
+  circle(c,-28,-28,31,greens[0],"#276544",4);
+  circle(c,28,-28,31,greens[0],"#276544",4);
+  circle(c,0,-55,38,greens[1],"#276544",4);
+  circle(c,-16,-42,24,greens[2]);
+  circle(c,18,-44,22,greens[2]);
+  circle(c,-22,-55,4,"#ff9db2"); circle(c,24,-35,4,"#ffd166"); circle(c,4,-72,4,"#fff");
+  c.restore();
+}
+
+function drawWorld() {
+  const cam = state.camera;
+  ctx.clearRect(0,0,state.view.w,state.view.h);
+  const grad = ctx.createLinearGradient(0,0,0,state.view.h);
+  grad.addColorStop(0,"#b9e99b"); grad.addColorStop(1,"#79c98a");
+  ctx.fillStyle=grad; ctx.fillRect(0,0,state.view.w,state.view.h);
+  ctx.save(); ctx.translate(-cam.x,-cam.y);
+
+  grassPatches.forEach(p=>{
+    ellipse(ctx,p.x,p.y,p.rx,p.ry,`rgba(255,255,210,${p.a})`);
+  });
+  // 小道
+  ctx.lineCap="round"; ctx.lineJoin="round";
+  const paths = [
+    [840,650,840,180],[840,650,300,570],[840,650,1380,570],
+    [840,650,300,850],[840,650,1430,850],[840,650,840,945],
+    [470,405,1210,405],[250,855,1430,855]
+  ];
+  paths.forEach(p=>{
+    line(ctx,p[0],p[1],p[2],p[3],"rgba(238,214,160,.88)",54);
+    line(ctx,p[0],p[1],p[2],p[3],"rgba(255,240,190,.72)",38);
+  });
+  ellipse(ctx,840,650,205,118,"rgba(255,240,190,.9)");
+  ellipse(ctx,840,650,178,96,"rgba(238,214,160,.55)");
+  // 池
+  ellipse(ctx,1460,975,170,58,"#8fd8ef","#5aa9c9",0,5);
+  ellipse(ctx,1415,962,72,18,"rgba(255,255,255,.45)");
+  flowers.forEach(f=>{ circle(ctx,f.x,f.y,f.s,f.c); circle(ctx,f.x,f.y,1.4,"#fff3a6"); });
+
+  // 看板
+  ctx.save(); ctx.translate(840,590);
+  rr(ctx,-8,0,16,58,6,"#8a5a3b","#5d3b27",3);
+  rr(ctx,-104,-48,208,52,14,"#fff8dc","#7a4d2c",4);
+  ctx.fillStyle="#5d3b27"; ctx.font="900 24px 'Hiragino Maru Gothic ProN','Yu Gothic',sans-serif";
+  ctx.textAlign="center"; ctx.textBaseline="middle"; ctx.fillText("臓物の森",0,-22);
+  ctx.restore();
+
+  trees.slice().sort((a,b)=>a.y-b.y).forEach(t=>drawTree(ctx,t));
+
+  // 臓物たち
+  for (const organ of ORGANS) {
+    const solved = state.solved.has(organ.id);
+    if (state.nearby === organ && state.mode === "play") {
+      ctx.beginPath(); ctx.arc(organ.x,organ.y,76+Math.sin(state.time*5)*5,0,Math.PI*2);
+      ctx.lineWidth=5; ctx.strokeStyle="rgba(255,255,255,.9)"; ctx.stroke();
+      ctx.beginPath(); ctx.arc(organ.x,organ.y,66,0,Math.PI*2);
+      ctx.lineWidth=3; ctx.setLineDash([8,8]); ctx.strokeStyle="rgba(217,79,112,.75)"; ctx.stroke(); ctx.setLineDash([]);
+    }
+    drawOrgan(ctx,organ,organ.x,organ.y,1,state.time,true);
+    // 吹き出し
+    const bx=organ.x+48, by=organ.y-82+Math.sin(state.time*2.4+organ.x)*3;
+    rr(ctx,bx-27,by-19,54,38,16,"rgba(255,255,255,.95)","#7db58a",3);
+    ctx.beginPath(); ctx.moveTo(bx-12,by+16); ctx.lineTo(bx-24,by+32); ctx.lineTo(bx+4,by+17); ctx.closePath();
+    ctx.fillStyle="rgba(255,255,255,.95)"; ctx.fill();
+    ctx.fillStyle=solved?"#d94f70":"#52705a";
+    ctx.font="900 22px sans-serif"; ctx.textAlign="center"; ctx.textBaseline="middle";
+    ctx.fillText(solved ? "♪" : "…",bx,by+1);
+  }
+
+  drawUtsuro(ctx,state.utsuro.x,state.utsuro.y,.92,state.time);
+  drawGoshu(ctx,state.player.x,state.player.y,1,state.time,state.player.moving);
+
+  // 紙吹雪・きらきら
+  for (const p of state.confetti) {
+    ctx.save(); ctx.translate(p.x,p.y); ctx.rotate(p.rot);
+    ctx.globalAlpha=clamp(p.life,0,1); ctx.fillStyle=p.color;
+    ctx.fillRect(-p.size/2,-p.size/3,p.size,p.size*.66); ctx.restore();
+  }
+  ctx.restore();
+
+  // 周辺を少し暗くして森らしく
+  const vg=ctx.createRadialGradient(state.view.w/2,state.view.h/2,state.view.h*.42,state.view.w/2,state.view.h/2,state.view.w*.72);
+  vg.addColorStop(0,"rgba(0,0,0,0)"); vg.addColorStop(1,"rgba(24,64,38,.18)");
+  ctx.fillStyle=vg; ctx.fillRect(0,0,state.view.w,state.view.h);
+  drawMinimap();
+}
+function drawMinimap() {
+  const w=minimap.width,h=minimap.height,sx=w/WORLD.w,sy=h/WORLD.h;
+  mctx.clearRect(0,0,w,h);
+  mctx.fillStyle="rgba(190,235,170,.9)"; mctx.fillRect(0,0,w,h);
+  mctx.fillStyle="rgba(255,240,190,.9)";
+  mctx.beginPath(); mctx.ellipse(840*sx,650*sy,90*sx,55*sy,0,0,Math.PI*2); mctx.fill();
+  for (const o of ORGANS) {
+    circle(mctx,o.x*sx,o.y*sy,state.solved.has(o.id)?5:6,state.solved.has(o.id)?"#ff7d9c":"#fff","#477354",2);
+  }
+  circle(mctx,state.player.x*sx,state.player.y*sy,7,"#a9d94e","#315c3d",3);
+  circle(mctx,state.utsuro.x*sx,state.utsuro.y*sy,5,"#fff","#687386",2);
+}
+function drawEnding() {
+  const c=ectx,w=endingCanvas.width,h=endingCanvas.height;
+  c.clearRect(0,0,w,h);
+  const g=c.createLinearGradient(0,0,0,h); g.addColorStop(0,"#dff6c9"); g.addColorStop(1,"#9edb9e");
+  c.fillStyle=g; c.fillRect(0,0,w,h);
+  // ガーランド
+  const colors=["#ff7d9c","#ffd166","#6ee7a0","#7cc7ff","#cdb4ff"];
+  for (let row=0;row<2;row++) {
+    c.beginPath(); c.moveTo(0,18+row*34); c.quadraticCurveTo(w/2,72+row*34,w,18+row*34);
+    c.lineWidth=3; c.strokeStyle="#7a4d2c"; c.stroke();
+    for (let i=0;i<13;i++) {
+      const x=25+i*(w-50)/12, y=28+row*34+Math.sin(i/12*Math.PI)*28;
+      c.beginPath(); c.moveTo(x-14,y); c.lineTo(x+14,y); c.lineTo(x,y+28); c.closePath();
+      c.fillStyle=colors[(i+row)%colors.length]; c.fill();
+    }
+  }
+  ORGANS.forEach((organ,i)=>{
+    const col=i%7,row=Math.floor(i/7);
+    const x=58+col*89+(row===2?42:0), y=118+row*88;
+    drawOrgan(c,organ,x,y,.58,i*.7,false);
+    c.fillStyle="#274832"; c.font="900 13px sans-serif"; c.textAlign="center";
+    c.fillText(organ.name,x,y+48);
+  });
+  drawGoshu(c,300,326,.72,1,false);
+  drawUtsuro(c,360,322,.68,1);
+}
+
+function update(dt) {
+  state.time += dt;
+  // 紙吹雪
+  state.confetti = state.confetti.filter(p=>{
+    p.life-=dt; p.vy+=p.g*dt; p.x+=p.vx*dt; p.y+=p.vy*dt; p.rot+=dt*5;
+    return p.life>0;
+  });
+  if (state.mode === "ending" && Math.random()<dt*2.2) spawnConfetti();
+
+  pollGamepad();
+  if (state.mode === "play") {
+    let vx=0, vy=0;
+    if (state.keys.arrowleft || state.keys.a) vx-=1;
+    if (state.keys.arrowright || state.keys.d) vx+=1;
+    if (state.keys.arrowup || state.keys.w) vy-=1;
+    if (state.keys.arrowdown || state.keys.s) vy+=1;
+    vx += state.joy.x; vy += state.joy.y;
+    const pad = gamepadVector();
+    vx += pad.x; vy += pad.y;
+    const len=Math.hypot(vx,vy);
+    state.player.moving = len>.12;
+    if (state.player.moving) {
+      vx/=Math.max(1,len); vy/=Math.max(1,len);
+      state.player.dirX=vx; state.player.dirY=vy;
+      state.player.x += vx*252*dt;
+      state.player.y += vy*252*dt;
+      state.player.step += dt;
+    }
+    state.player.x=clamp(state.player.x,55,WORLD.w-55);
+    state.player.y=clamp(state.player.y,82,WORLD.h-55);
+    for (const t of trees) {
+      const dx=state.player.x-t.x, dy=state.player.y-(t.y+18), d=Math.hypot(dx,dy), min=42*t.s;
+      if (d>0 && d<min) {
+        state.player.x=t.x+dx/d*min;
+        state.player.y=t.y+18+dy/d*min;
+      }
+    }
+    // うつろが少し後ろをついてくる
+    const tx=state.player.x-state.player.dirX*72+34;
+    const ty=state.player.y-state.player.dirY*58+28;
+    state.utsuro.x += (tx-state.utsuro.x)*Math.min(1,dt*3.2);
+    state.utsuro.y += (ty-state.utsuro.y)*Math.min(1,dt*3.2);
+
+    let best=null,bestD=92;
+    for (const o of ORGANS) {
+      const d=dist(state.player,o);
+      if (d<bestD) { bestD=d; best=o; }
+    }
+    state.nearby=best;
+    const prompt=$("prompt");
+    if (best) {
+      prompt.textContent = state.solved.has(best.id)
+        ? `${best.name}さんと話す`
+        : `${best.name}さんに話しかける`;
+      prompt.classList.remove("hidden");
+    } else {
+      prompt.textContent = "うつろに次の行き先を聞く";
+      prompt.classList.remove("hidden");
+    }
+  } else {
+    $("prompt").classList.add("hidden");
+    state.player.moving=false;
+  }
+  state.camera.x=clamp(state.player.x-state.view.w/2,0,Math.max(0,WORLD.w-state.view.w));
+  state.camera.y=clamp(state.player.y-state.view.h/2,0,Math.max(0,WORLD.h-state.view.h));
+}
+
+function gamepadVector() {
+  try {
+    const pads=navigator.getGamepads ? navigator.getGamepads() : [];
+    const pad=[...pads].find(Boolean);
+    if (!pad) return {x:0,y:0};
+    let x=pad.axes[0]||0, y=pad.axes[1]||0;
+    if (Math.abs(x)<.22) x=0;
+    if (Math.abs(y)<.22) y=0;
+    if (pad.buttons[14]?.pressed) x-=1;
+    if (pad.buttons[15]?.pressed) x+=1;
+    if (pad.buttons[12]?.pressed) y-=1;
+    if (pad.buttons[13]?.pressed) y+=1;
+    return {x,y};
+  } catch (_) { return {x:0,y:0}; }
+}
+function pollGamepad() {
+  try {
+    const pads=navigator.getGamepads ? navigator.getGamepads() : [];
+    const pad=[...pads].find(Boolean);
+    if (!pad) { state.padPrev=[]; return; }
+    const pressed=i=>!!pad.buttons[i]?.pressed;
+    const edge=i=>pressed(i)&&!state.padPrev[i];
+    if (state.mode==="title" && (edge(0)||edge(9))) startGame();
+    else if (state.mode==="ending" && edge(0)) { $("endingOverlay").classList.add("hidden"); state.mode="play"; }
+    else if (edge(0)) interact();
+    if (edge(1) && state.mode==="dialogue") closeDialogue();
+    if (state.mode==="dialogue" && state.dialogue?.kind==="question") {
+      if (edge(14)||edge(12)) { state.choiceFocus=(state.choiceFocus+2)%3; renderDialogue(); }
+      if (edge(15)||edge(13)) { state.choiceFocus=(state.choiceFocus+1)%3; renderDialogue(); }
+    }
+    state.padPrev=pad.buttons.map(b=>!!b.pressed);
+  } catch (_) {}
+}
+
+let last=performance.now();
+function loop(now) {
+  const dt=Math.min(.05,(now-last)/1000 || .016);
+  last=now;
+  update(dt);
+  drawWorld();
+  requestAnimationFrame(loop);
+}
+
+/* ---------- input ---------- */
+window.addEventListener("keydown", e=>{
+  const key=e.key.toLowerCase();
+  if (["arrowup","arrowdown","arrowleft","arrowright"," "].includes(key)) e.preventDefault();
+  state.keys[key]=true;
+  if (state.mode==="title" && (key==="enter"||key===" ")) { startGame(); return; }
+  if (state.mode==="ending" && (key==="enter"||key===" ")) {
+    $("endingOverlay").classList.add("hidden"); state.mode="play"; return;
+  }
+  if (state.mode==="dialogue") {
+    const d=state.dialogue;
+    if (d?.kind==="question") {
+      if (key==="arrowup"||key==="arrowleft") { state.choiceFocus=(state.choiceFocus+2)%3; renderDialogue(); }
+      else if (key==="arrowdown"||key==="arrowright") { state.choiceFocus=(state.choiceFocus+1)%3; renderDialogue(); }
+      else if (["1","2","3"].includes(key)) choose(Number(key)-1);
+      else if (key==="enter"||key===" "||key==="e") choose(state.choiceFocus);
+      else if (key==="escape") closeDialogue();
+    } else if (key==="enter"||key===" "||key==="e"||key==="escape") closeDialogue();
+    return;
+  }
+  if (state.mode==="play" && (key==="e"||key==="enter"||key===" ")) interact();
+});
+window.addEventListener("keyup", e=>{ state.keys[e.key.toLowerCase()]=false; });
+window.addEventListener("blur", ()=>{ state.keys={}; state.joy.x=0; state.joy.y=0; resetKnob(); });
+document.addEventListener("gesturestart", e=>e.preventDefault(), {passive:false});
+document.addEventListener("gesturechange", e=>e.preventDefault(), {passive:false});
+document.addEventListener("dblclick", e=>e.preventDefault(), {passive:false});
+document.addEventListener("contextmenu", e=>e.preventDefault());
+
+$("startBtn").addEventListener("click", startGame);
+$("resetBtn").addEventListener("click", ()=>{ clearSave(); toast("最初から始められます"); });
+$("helpBtn").addEventListener("click", showHelp);
+$("soundBtn").addEventListener("click", ()=>{
+  state.sound=!state.sound;
+  $("soundBtn").textContent=state.sound?"♪ 音 ON":"♪ 音 OFF";
+  if (state.sound) beep(880,0,.1);
+});
+$("nextBtn").addEventListener("click", closeDialogue);
+$("closeBtn").addEventListener("click", closeDialogue);
+$("againBtn").addEventListener("click", resetGame);
+$("walkBtn").addEventListener("click", ()=>{
+  $("endingOverlay").classList.add("hidden");
+  state.mode="play";
+  toast("臓物まつりは続いています。みんなと話してみましょう");
+});
+$("talkBtn").addEventListener("pointerdown", e=>{ e.preventDefault(); interact(); });
+
+const joyBase=$("joyBase"), joyKnob=$("joyKnob");
+function resetKnob(){ joyKnob.style.transform="translate(-50%,-50%)"; }
+function setJoy(e) {
+  const r=joyBase.getBoundingClientRect();
+  let dx=e.clientX-(r.left+r.width/2), dy=e.clientY-(r.top+r.height/2);
+  const max=r.width/2-8, len=Math.hypot(dx,dy);
+  if (len>max) { dx=dx/len*max; dy=dy/len*max; }
+  state.joy.x=dx/max; state.joy.y=dy/max;
+  joyKnob.style.transform=`translate(calc(-50% + ${dx}px), calc(-50% + ${dy}px))`;
+}
+joyBase.addEventListener("pointerdown", e=>{
+  e.preventDefault(); state.joy.active=true; state.joy.id=e.pointerId;
+  joyBase.setPointerCapture?.(e.pointerId); setJoy(e);
+});
+joyBase.addEventListener("pointermove", e=>{
+  if (state.joy.active && e.pointerId===state.joy.id) setJoy(e);
+});
+function endJoy(e) {
+  if (e.pointerId!==state.joy.id) return;
+  state.joy.active=false; state.joy.id=null; state.joy.x=0; state.joy.y=0; resetKnob();
+}
+joyBase.addEventListener("pointerup", endJoy);
+joyBase.addEventListener("pointercancel", endJoy);
+window.addEventListener("pointerup", endJoy);
+window.addEventListener("pointercancel", endJoy);
+
+function resizeCanvas() {
+  const w = Math.max(320, Math.round(stage.clientWidth || 960));
+  const h = Math.max(320, Math.round(stage.clientHeight || 600));
+  state.view.w = w; state.view.h = h;
+  canvas.width = w; canvas.height = h;
+}
+window.addEventListener("resize", resizeCanvas);
+window.addEventListener("orientationchange", () => setTimeout(resizeCanvas, 80));
+
+/* ---------- boot ---------- */
+resizeCanvas();
+loadSave();
+updateHud();
+updateTitle();
+state.camera.x=clamp(state.player.x-state.view.w/2,0,Math.max(0,WORLD.w-state.view.w));
+state.camera.y=clamp(state.player.y-state.view.h/2,0,Math.max(0,WORLD.h-state.view.h));
+requestAnimationFrame(loop);
+
+/* 通し確認用（通常プレイでは使わない） */
+window.__ZOUMOTSU_TEST__ = { state, ORGANS, startGame, openOrgan, choose, closeDialogue, interact, resetGame };
+</script>
+</body>
+</html>
